@@ -50,3 +50,7 @@ management:
     web:
       exposure:
         include: health,info,gateway
+
+jwt:
+  secret: ${JWT_SECRET:cG9jLWVuc2V0LWJhbmtpbmctZGV2LWp3dC1zZWNyZXQta2V5LTI1Ni1iaXRzLTIwMjY=}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}

@@ -21,3 +21,7 @@ spring:
           uri: lb://chat-bot-service
           predicates:
             - Path=/api/chat/**
+
+jwt:
+  secret: ${JWT_SECRET:}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
