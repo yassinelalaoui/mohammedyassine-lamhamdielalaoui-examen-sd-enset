@@ -8,6 +8,9 @@ spring:
     hibernate:
       ddl-auto: create-drop
 
+jwt:
+  secret: cG9jLWVuc2V0LWJhbmtpbmctZGV2LWp3dC1zZWNyZXQta2V5LTI1Ni1iaXRzLTIwMjY=
+
 axon:
   axonserver:
     enabled: false

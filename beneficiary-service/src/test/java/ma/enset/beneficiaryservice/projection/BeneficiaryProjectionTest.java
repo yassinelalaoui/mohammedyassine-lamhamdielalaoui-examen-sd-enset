@@ -41,7 +41,8 @@ class BeneficiaryProjectionTest {
                 "Alami",
                 "Yassine",
                 "011780000012345678901234",
-                BeneficiaryType.PHYSIQUE
+                BeneficiaryType.PHYSIQUE,
+                "client-1"
         );
 
         projection.on(event);
@@ -52,15 +53,16 @@ class BeneficiaryProjectionTest {
         assertThat(saved.getId()).isEqualTo("ben-1");
         assertThat(saved.getNom()).isEqualTo("Alami");
         assertThat(saved.getRib()).isEqualTo("011780000012345678901234");
+        assertThat(saved.getClientId()).isEqualTo("client-1");
     }
 
     @Test
     void shouldReturnBeneficiaryById() {
-        when(repository.findById("ben-1")).thenReturn(Optional.of(
-                new BeneficiaryEntity("ben-1", "Alami", "Yassine", "011780000012345678901234", BeneficiaryType.PHYSIQUE)
+        when(repository.findByIdAndClientId("ben-1", "client-1")).thenReturn(Optional.of(
+                new BeneficiaryEntity("ben-1", "Alami", "Yassine", "011780000012345678901234", BeneficiaryType.PHYSIQUE, "client-1")
         ));
 
-        BeneficiaryResponse response = projection.handle(new FindBeneficiaryQuery("ben-1"));
+        BeneficiaryResponse response = projection.handle(new FindBeneficiaryQuery("ben-1", "client-1"));
 
         assertThat(response.getId()).isEqualTo("ben-1");
         assertThat(response.getNom()).isEqualTo("Alami");
@@ -68,21 +70,34 @@ class BeneficiaryProjectionTest {
 
     @Test
     void shouldThrowWhenBeneficiaryNotFound() {
-        when(repository.findById("unknown")).thenReturn(Optional.empty());
+        when(repository.findByIdAndClientId("unknown", "client-1")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> projection.handle(new FindBeneficiaryQuery("unknown")))
+        assertThatThrownBy(() -> projection.handle(new FindBeneficiaryQuery("unknown", "client-1")))
                 .isInstanceOf(BeneficiaryNotFoundException.class);
     }
 
     @Test
     void shouldReturnAllBeneficiaries() {
-        when(repository.findAll()).thenReturn(List.of(
-                new BeneficiaryEntity("ben-1", "Alami", "Yassine", "011780000012345678901234", BeneficiaryType.PHYSIQUE),
-                new BeneficiaryEntity("ben-2", "ENSET SARL", "", "007780000012345678901234", BeneficiaryType.MORALE)
+        when(repository.findByClientId("client-1")).thenReturn(List.of(
+                new BeneficiaryEntity("ben-1", "Alami", "Yassine", "011780000012345678901234", BeneficiaryType.PHYSIQUE, "client-1"),
+                new BeneficiaryEntity("ben-2", "ENSET SARL", "", "007780000012345678901234", BeneficiaryType.MORALE, "client-1")
         ));
 
-        List<BeneficiaryResponse> result = projection.handle(new FindAllBeneficiariesQuery());
+        List<BeneficiaryResponse> result = projection.handle(new FindAllBeneficiariesQuery("client-1"));
 
         assertThat(result).hasSize(2);
+    }
+
+    @Test
+    void shouldKeepLegacyEventUnassignedAndHiddenFromClients() {
+        BeneficiaryCreatedEvent legacy = new BeneficiaryCreatedEvent(
+                "legacy-1", "Legacy", "User", "011780000012345678901234", BeneficiaryType.PHYSIQUE, null);
+        projection.on(legacy);
+        ArgumentCaptor<BeneficiaryEntity> captor = ArgumentCaptor.forClass(BeneficiaryEntity.class);
+        verify(repository).save(captor.capture());
+        assertThat(captor.getValue().getClientId()).isNull();
+        when(repository.findByIdAndClientId("legacy-1", "client-1")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> projection.handle(new FindBeneficiaryQuery("legacy-1", "client-1")))
+                .isInstanceOf(BeneficiaryNotFoundException.class);
     }
 }

@@ -13,4 +13,6 @@ public class BeneficiaryCreatedEvent {
     private final String prenom;
     private final String rib;
     private final BeneficiaryType typePersonne;
+    // Null for events written before client isolation; these stay unassigned.
+    private final String clientId;
 }

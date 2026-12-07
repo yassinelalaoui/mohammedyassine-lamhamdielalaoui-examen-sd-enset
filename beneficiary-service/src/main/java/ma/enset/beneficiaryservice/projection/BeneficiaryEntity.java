@@ -35,4 +35,7 @@ public class BeneficiaryEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BeneficiaryType typePersonne;
+    // Nullable for projections created before ownership was introduced.
+    @Column
+    private String clientId;
 }

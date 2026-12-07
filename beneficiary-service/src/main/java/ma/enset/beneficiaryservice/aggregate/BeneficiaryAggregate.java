@@ -20,6 +20,7 @@ public class BeneficiaryAggregate {
     private String prenom;
     private String rib;
     private BeneficiaryType typePersonne;
+    private String clientId;
 
     protected BeneficiaryAggregate() {
         // Constructeur sans argument requis par Axon Framework
@@ -27,12 +28,16 @@ public class BeneficiaryAggregate {
 
     @CommandHandler
     public BeneficiaryAggregate(CreateBeneficiaryCommand command, RibValidationService ribValidationService) {
-        Beneficiary.validate(
+        if (command.getClientId() == null || command.getClientId().isBlank()) {
+            throw new ma.enset.beneficiaryservice.exception.InvalidBeneficiaryDataException("Propriétaire requis.");
+        }
+        new Beneficiary(
                 command.getId(),
                 command.getNom(),
                 command.getPrenom(),
                 command.getRib(),
-                command.getTypePersonne()
+                command.getTypePersonne(),
+                command.getClientId().trim()
         );
         ribValidationService.validateRib(command.getRib());
 
@@ -46,7 +51,8 @@ public class BeneficiaryAggregate {
                 normalizedNom,
                 normalizedPrenom,
                 normalizedRib,
-                command.getTypePersonne()
+                command.getTypePersonne(),
+                command.getClientId().trim()
         ));
     }
 
@@ -57,5 +63,6 @@ public class BeneficiaryAggregate {
         this.prenom = event.getPrenom();
         this.rib = event.getRib();
         this.typePersonne = event.getTypePersonne();
+        this.clientId = event.getClientId();
     }
 }

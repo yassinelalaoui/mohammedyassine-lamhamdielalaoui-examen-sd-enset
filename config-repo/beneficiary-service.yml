@@ -1,6 +1,9 @@
 server:
   port: 8081
 
+jwt:
+  secret: ${JWT_SECRET:}
+
 spring:
   datasource:
     url: jdbc:postgresql://${BENEFICIARY_DB_HOST:localhost}:${BENEFICIARY_DB_PORT:5433}/${BENEFICIARY_DB_NAME:beneficiary_db}

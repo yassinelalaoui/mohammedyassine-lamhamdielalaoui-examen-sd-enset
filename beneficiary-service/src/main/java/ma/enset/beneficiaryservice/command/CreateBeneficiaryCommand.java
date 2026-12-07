@@ -15,4 +15,5 @@ public class CreateBeneficiaryCommand {
     private final String prenom;
     private final String rib;
     private final BeneficiaryType typePersonne;
+    private final String clientId;
 }

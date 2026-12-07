@@ -25,21 +25,22 @@ public class BeneficiaryProjection {
                 event.getNom(),
                 event.getPrenom(),
                 event.getRib(),
-                event.getTypePersonne()
+                event.getTypePersonne(),
+                event.getClientId()
         );
         repository.save(entity);
     }
 
     @QueryHandler
     public BeneficiaryResponse handle(FindBeneficiaryQuery query) {
-        BeneficiaryEntity entity = repository.findById(query.getId())
+        BeneficiaryEntity entity = repository.findByIdAndClientId(query.getId(), query.getClientId())
                 .orElseThrow(() -> new BeneficiaryNotFoundException(query.getId()));
         return toResponse(entity);
     }
 
     @QueryHandler
     public List<BeneficiaryResponse> handle(FindAllBeneficiariesQuery query) {
-        return repository.findAll()
+        return repository.findByClientId(query.getClientId())
                 .stream()
                 .map(BeneficiaryProjection::toResponse)
                 .toList();
@@ -51,7 +52,8 @@ public class BeneficiaryProjection {
                 entity.getNom(),
                 entity.getPrenom(),
                 entity.getRib(),
-                entity.getTypePersonne()
+                entity.getTypePersonne(),
+                entity.getClientId()
         );
     }
 }

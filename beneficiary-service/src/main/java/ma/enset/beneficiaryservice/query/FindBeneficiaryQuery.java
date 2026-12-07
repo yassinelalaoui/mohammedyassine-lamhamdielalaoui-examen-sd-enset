@@ -7,4 +7,5 @@ import lombok.Getter;
 @AllArgsConstructor
 public class FindBeneficiaryQuery {
     private final String id;
+    private final String clientId;
 }

@@ -11,14 +11,20 @@ public class Beneficiary {
     private final String prenom;
     private final String rib;
     private final BeneficiaryType typePersonne;
+    private final String clientId;
 
     public Beneficiary(String id, String nom, String prenom, String rib, BeneficiaryType typePersonne) {
+        this(id, nom, prenom, rib, typePersonne, null);
+    }
+
+    public Beneficiary(String id, String nom, String prenom, String rib, BeneficiaryType typePersonne, String clientId) {
         validate(id, nom, prenom, rib, typePersonne);
         this.id = id.trim();
         this.nom = nom.trim();
         this.prenom = prenom == null ? "" : prenom.trim();
         this.rib = rib.replaceAll("\\s+", "");
         this.typePersonne = typePersonne;
+        this.clientId = clientId;
     }
 
     /**

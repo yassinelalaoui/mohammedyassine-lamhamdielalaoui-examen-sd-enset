@@ -14,4 +14,5 @@ public class BeneficiaryResponse {
     private String prenom;
     private String rib;
     private BeneficiaryType typePersonne;
+    private String clientId;
 }
