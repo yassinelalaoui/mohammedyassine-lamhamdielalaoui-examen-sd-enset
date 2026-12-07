@@ -1,0 +1,49 @@
+flowchart TB
+    subgraph BeneficiaryService["Beneficiary Service"]
+        direction TB
+        B_API["REST Controller\n(/api/beneficiaries)"]
+        B_CMD["Command Side\n(CreateBeneficiaryCommand,\nBeneficiaryAggregate)"]
+        B_RIB["RibValidationService\n(Interface + Simulation REST)"]
+        B_QRY["Query Side\n(BeneficiaryProjection,\nBeneficiaryRepository)"]
+        B_API -->|"CommandGateway"| B_CMD
+        B_CMD --> B_RIB
+        B_API -->|"QueryGateway"| B_QRY
+    end
+
+    subgraph TransferService["Transfer Service"]
+        direction TB
+        T_API["REST Controller\n(/api/transfers)"]
+        T_CMD["Command Side\n(Create/Execute/Reject/Cancel,\nTransferAggregate)"]
+        T_BAL["AccountBalanceService\n(Interface + Simulation Solde)"]
+        T_CLIENT["BeneficiaryClient\n(Contrat d'intégration)"]
+        T_QRY["Query Side\n(TransferProjection,\nTransferRepository)"]
+        T_API -->|"CommandGateway"| T_CMD
+        T_CMD --> T_BAL
+        T_CMD --> T_CLIENT
+        T_API -->|"QueryGateway"| T_QRY
+    end
+
+    subgraph ChatBotService["Chat-Bot Service & MCP"]
+        direction TB
+        C_API["Chat REST Controller\n(/api/chat)"]
+        C_ORCH["ChatOrchestrator\n(LLM Provider Abstraction)"]
+        C_MCP["MCP Server\n(getAllBeneficiaries,\ngetBeneficiaryById,\ngetAllTransfers,\ngetTransferById,\ngetTransfersByStatus,\ngetTransfersByBeneficiary)"]
+        C_API --> C_ORCH
+        C_ORCH <--> C_MCP
+    end
+
+    AXON[("Axon Server\n(Event Store)")]
+    PG_BEN[("PostgreSQL\nbeneficiary_db")]
+    PG_TRF[("PostgreSQL\ntransfer_db")]
+
+    B_CMD -->|"Publish Events"| AXON
+    AXON -->|"Subscribe Events"| B_QRY
+    B_QRY --> PG_BEN
+
+    T_CMD -->|"Publish Events"| AXON
+    AXON -->|"Subscribe Events"| T_QRY
+    T_QRY --> PG_TRF
+
+    T_CLIENT -->|"GET /api/beneficiaries/{id}"| B_API
+    C_MCP -->|"Read-Only REST"| B_API
+    C_MCP -->|"Read-Only REST"| T_API

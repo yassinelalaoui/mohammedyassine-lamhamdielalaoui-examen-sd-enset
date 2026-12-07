@@ -1,0 +1,41 @@
+flowchart TB
+    User(["Utilisateur (Navigateur / Mobile)"])
+    FE["Frontend React + TypeScript"]
+    GW["API Gateway\n(Spring Cloud Gateway Reactive :8080)"]
+    EUREKA["Discovery Service\n(Netflix Eureka :8761)"]
+    CFG["Config Service\n(Spring Cloud Config :8888)"]
+    CFGREPO[("config-repo\n(YAML)")]
+
+    subgraph Microservices["Microservices Métier & IA"]
+        BEN["Beneficiary Service\n(CQRS / Event Sourcing :8081)"]
+        TRF["Transfer Service\n(CQRS / Event Sourcing :8082)"]
+        BOT["Chat-Bot Service\n(Assistant IA :8083)"]
+        MCP["Serveur MCP\n(Outils de lecture)"]
+    end
+
+    LLM(["Fournisseur LLM\n(API externe)"])
+    AXON[("Axon Server\nEvent Store & Buses\ngRPC :8124 / HTTP :8024")]
+    DB_BEN[("PostgreSQL\nbeneficiary_db")]
+    DB_TRF[("PostgreSQL\ntransfer_db")]
+
+    User --> FE
+    FE -->|"REST / HTTPS"| GW
+    GW -->|"Découverte"| EUREKA
+    GW -->|"/api/beneficiaries/**"| BEN
+    GW -->|"/api/transfers/**"| TRF
+    GW -->|"/api/chat/**"| BOT
+
+    BEN & TRF & BOT & GW -->|"Register / Discover"| EUREKA
+    BEN & TRF & BOT & GW & EUREKA -->|"Fetch Config"| CFG
+    CFG --> CFGREPO
+
+    BEN <-->|"Commands / Events / Queries"| AXON
+    TRF <-->|"Commands / Events / Queries"| AXON
+    BEN -->|"Read Projection"| DB_BEN
+    TRF -->|"Read Projection"| DB_TRF
+    TRF -.->|"Vérif. existence bénéficiaire\n(API Query)"| BEN
+
+    BOT <-->|"Appels outils MCP (Read-Only)"| MCP
+    MCP -->|"GET /api/beneficiaries/**"| BEN
+    MCP -->|"GET /api/transfers/**"| TRF
+    BOT <-->|"Prompt + Tool Results"| LLM

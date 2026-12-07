@@ -1,0 +1,38 @@
+flowchart LR
+    subgraph Host["Machine Hôte / Docker Network (banking-net)"]
+        subgraph FrontContainer["Conteneur Frontend"]
+            Nginx["Nginx + React SPA\n:80"]
+        end
+
+        subgraph InfraContainers["Conteneurs Infrastructure"]
+            EurekaC["discovery-service\n:8761"]
+            ConfigC["config-service\n:8888"]
+            GatewayC["gateway-service\n:8080"]
+            AxonC["axon-server\n:8024 (HTTP) / :8124 (gRPC)"]
+        end
+
+        subgraph BusinessContainers["Conteneurs Microservices"]
+            BenC["beneficiary-service\n:8081"]
+            TrfC["transfer-service\n:8082"]
+            BotC["chat-bot-service + MCP\n:8083"]
+        end
+
+        subgraph DataContainers["Volumes Persistants & Bases"]
+            PgBen[("postgres-beneficiary\n:5433 -> 5432")]
+            PgTrf[("postgres-transfer\n:5434 -> 5432")]
+            AxonVol[("axon-data / axon-events")]
+        end
+    end
+
+    Client(["Navigateur Web"]) -->|":80 / :8080"| Nginx
+    Nginx -->|"Proxy /api/**"| GatewayC
+    GatewayC --> BenC
+    GatewayC --> TrfC
+    GatewayC --> BotC
+
+    BenC --> PgBen
+    TrfC --> PgTrf
+    BenC & TrfC --> AxonC
+    AxonC --> AxonVol
+    GatewayC & BenC & TrfC & BotC --> EurekaC
+    GatewayC & BenC & TrfC & BotC & EurekaC --> ConfigC
