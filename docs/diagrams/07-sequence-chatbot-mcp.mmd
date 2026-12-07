@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor User as Client (React)
+    participant GW as API Gateway
+    participant ChatCtrl as ChatController
+    participant Orch as ChatOrchestrator
+    participant LLM as Fournisseur LLM
+    participant MCP as Serveur MCP (Read-Only)
+    participant BenAPI as Beneficiary Query API
+    participant TrfAPI as Transfer Query API
+
+    User->>GW: POST /api/chat ("Quel est le montant total de mes virements exécutés ?")
+    GW->>ChatCtrl: Forward POST /api/chat
+    ChatCtrl->>Orch: processQuestion(question, userContext)
+    Orch->>LLM: Envoyer question + catalogue des outils MCP
+    LLM-->>Orch: Appel outil requis : getTransfersByStatus(EXECUTED)
+    Orch->>MCP: Exécuter outil MCP getTransfersByStatus("EXECUTED")
+    MCP->>TrfAPI: GET /api/transfers/status/EXECUTED
+    TrfAPI-->>MCP: Liste des virements EXECUTED (JSON)
+    Note over MCP,BenAPI: Pour d'autres questions, MCP appelle GET /api/beneficiaries/**
+    MCP-->>Orch: Résultat structuré de l'outil
+    Orch->>LLM: Question + résultat réel de l'outil MCP
+    LLM-->>Orch: Réponse formulée en français (sans inventer de données)
+    Orch-->>ChatCtrl: ChatResponseDTO
+    ChatCtrl-->>GW: 200 OK
+    GW-->>User: Réponse claire affichée dans l'assistant

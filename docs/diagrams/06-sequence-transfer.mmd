@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor User as Client (React)
+    participant GW as API Gateway
+    participant Ctrl as TransferController
+    participant CmdGW as CommandGateway
+    participant Agg as TransferAggregate
+    participant BenClient as BeneficiaryClient
+    participant BenAPI as Beneficiary Query API
+    participant BalSvc as AccountBalanceService
+    participant Axon as Axon Server
+    participant Proj as TransferProjection
+    participant DB as PostgreSQL (transfer_db)
+
+    User->>GW: POST /api/transfers (beneficiaryId, ribSource, montant, type, description)
+    GW->>Ctrl: Forward POST /api/transfers
+    Ctrl->>CmdGW: sendAndWait(CreateTransferCommand)
+    CmdGW->>Agg: @CommandHandler
+    Agg->>Agg: Vérifier montant > 100 DH et champs obligatoires
+    Agg->>BenClient: existsById(beneficiaryId)
+    BenClient->>BenAPI: GET /api/beneficiaries/{id}
+    BenAPI-->>BenClient: 200 OK / 404 Not Found
+    Agg->>BalSvc: hasSufficientBalance(ribSource, montant) [simulation]
+
+    alt Montant <= 100 DH, bénéficiaire inexistant ou solde insuffisant
+        Agg-->>Ctrl: Exception métier (400 / 404)
+        Ctrl-->>User: Erreur explicite
+    else Validations satisfaites
+        Agg->>Axon: AggregateLifecycle.apply(TransferCreatedEvent, etat=PENDING)
+        Axon-->>Proj: @EventHandler(TransferCreatedEvent)
+        Proj->>DB: INSERT TransferEntity (etat=PENDING)
+        Axon-->>Ctrl: ID virement créé
+        Ctrl-->>GW: 201 Created (TransferResponseDTO, etat=PENDING)
+        GW-->>User: Virement créé en attente
+    end

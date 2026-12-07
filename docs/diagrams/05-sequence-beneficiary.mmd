@@ -1,0 +1,30 @@
+sequenceDiagram
+    actor User as Client (React)
+    participant GW as API Gateway
+    participant Ctrl as BeneficiaryController
+    participant CmdGW as CommandGateway
+    participant Agg as BeneficiaryAggregate
+    participant RibSvc as RibValidationService
+    participant Axon as Axon Server
+    participant Proj as BeneficiaryProjection
+    participant DB as PostgreSQL (beneficiary_db)
+
+    User->>GW: POST /api/beneficiaries (nom, prenom, rib, typePersonne)
+    GW->>Ctrl: Forward POST /api/beneficiaries
+    Ctrl->>CmdGW: sendAndWait(CreateBeneficiaryCommand)
+    CmdGW->>Agg: @CommandHandler
+    Agg->>Agg: Valider nom, prenom selon typePersonne
+    Agg->>RibSvc: validateRib(rib) [simulation REST externe]
+    alt RIB invalide ou données invalides
+        RibSvc-->>Agg: InvalidRibException
+        Agg-->>Ctrl: Erreur métier (400 Bad Request)
+        Ctrl-->>User: Message d'erreur explicite
+    else Données et RIB valides
+        RibSvc-->>Agg: OK
+        Agg->>Axon: AggregateLifecycle.apply(BeneficiaryCreatedEvent)
+        Axon-->>Proj: @EventHandler(BeneficiaryCreatedEvent)
+        Proj->>DB: INSERT BeneficiaryEntity
+        Axon-->>Ctrl: ID bénéficiaire créé
+        Ctrl-->>GW: 201 Created (BeneficiaryResponseDTO)
+        GW-->>User: Bénéficiaire créé
+    end

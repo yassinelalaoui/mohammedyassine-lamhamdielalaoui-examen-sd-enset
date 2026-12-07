@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> PENDING : CreateTransferCommand\n(montant > 100 DH, solde OK, bénéficiaire existant)
+
+    PENDING --> EXECUTED : ExecuteTransferCommand\n(TransferExecutedEvent)
+    PENDING --> REJECTED : RejectTransferCommand\n(TransferRejectedEvent)
+    PENDING --> CANCELED : CancelTransferCommand\n(TransferCanceledEvent)
+
+    EXECUTED --> [*]
+    REJECTED --> [*]
+    CANCELED --> [*]
+
+    note right of EXECUTED
+        États terminaux (POC) :
+        Toute transition depuis EXECUTED,
+        REJECTED ou CANCELED lève
+        InvalidTransferStateTransitionException
+    end note

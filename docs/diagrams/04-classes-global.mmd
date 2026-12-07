@@ -1,0 +1,95 @@
+classDiagram
+    class BeneficiaryType {
+        <<enumeration>>
+        PHYSIQUE
+        MORALE
+    }
+
+    class BeneficiaryAggregate {
+        -String id
+        -String nom
+        -String prenom
+        -String rib
+        -BeneficiaryType typePersonne
+        +handle(CreateBeneficiaryCommand, RibValidationService)
+        +on(BeneficiaryCreatedEvent)
+    }
+
+    class BeneficiaryEntity {
+        -String id
+        -String nom
+        -String prenom
+        -String rib
+        -BeneficiaryType typePersonne
+    }
+
+    class RibValidationService {
+        <<interface>>
+        +validateRib(String rib) void
+    }
+
+    class TransferType {
+        <<enumeration>>
+        NORMAL
+        INSTANTANE
+    }
+
+    class TransferStatus {
+        <<enumeration>>
+        PENDING
+        EXECUTED
+        REJECTED
+        CANCELED
+    }
+
+    class TransferAggregate {
+        -String id
+        -String beneficiaryId
+        -String ribSource
+        -BigDecimal montant
+        -String description
+        -LocalDateTime date
+        -TransferType type
+        -TransferStatus etat
+        +handle(CreateTransferCommand, AccountBalanceService, BeneficiaryClient)
+        +handle(ExecuteTransferCommand)
+        +handle(RejectTransferCommand)
+        +handle(CancelTransferCommand)
+        +on(TransferCreatedEvent)
+        +on(TransferExecutedEvent)
+        +on(TransferRejectedEvent)
+        +on(TransferCanceledEvent)
+    }
+
+    class TransferEntity {
+        -String id
+        -String beneficiaryId
+        -String ribSource
+        -BigDecimal montant
+        -String description
+        -LocalDateTime date
+        -TransferType type
+        -TransferStatus etat
+    }
+
+    class AccountBalanceService {
+        <<interface>>
+        +hasSufficientBalance(String ribSource, BigDecimal montant) boolean
+    }
+
+    class BeneficiaryClient {
+        <<interface>>
+        +existsById(String beneficiaryId) boolean
+    }
+
+    BeneficiaryAggregate --> BeneficiaryType
+    BeneficiaryEntity --> BeneficiaryType
+    BeneficiaryAggregate ..> RibValidationService : uses
+
+    TransferAggregate --> TransferType
+    TransferAggregate --> TransferStatus
+    TransferEntity --> TransferType
+    TransferEntity --> TransferStatus
+    TransferAggregate ..> AccountBalanceService : uses
+    TransferAggregate ..> BeneficiaryClient : uses
+    TransferEntity ..> BeneficiaryEntity : references beneficiaryId
