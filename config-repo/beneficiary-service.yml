@@ -1,0 +1,17 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${BENEFICIARY_DB_HOST:localhost}:${BENEFICIARY_DB_PORT:5433}/${BENEFICIARY_DB_NAME:beneficiary_db}
+    username: ${BENEFICIARY_DB_USER:postgres}
+    password: ${BENEFICIARY_DB_PASSWORD:change_me_beneficiary}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+axon:
+  axonserver:
+    servers: ${AXON_SERVER_HOST:localhost}:${AXON_SERVER_GRPC_PORT:8124}

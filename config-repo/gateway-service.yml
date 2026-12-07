@@ -1,0 +1,23 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: beneficiary-service
+          uri: lb://beneficiary-service
+          predicates:
+            - Path=/api/beneficiaries/**
+        - id: transfer-service
+          uri: lb://transfer-service
+          predicates:
+            - Path=/api/transfers/**
+        - id: chat-bot-service
+          uri: lb://chat-bot-service
+          predicates:
+            - Path=/api/chat/**
