@@ -3,8 +3,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
+import { BeneficiariesPage } from './pages/BeneficiariesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { TransfersPage } from './pages/TransfersPage';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { session } = useAuth();
@@ -36,8 +38,8 @@ export const AppRoutes: React.FC = () => (
     >
       <Route index element={<Navigate to="/dashboard" replace />} />
       <Route path="dashboard" element={<DashboardPage />} />
-      <Route path="beneficiaries" element={<PlaceholderPage title="Gestion des bénéficiaires" />} />
-      <Route path="transfers" element={<PlaceholderPage title="Gestion des virements" />} />
+      <Route path="beneficiaries" element={<BeneficiariesPage />} />
+      <Route path="transfers" element={<TransfersPage />} />
       <Route path="chat" element={<PlaceholderPage title="Assistant bancaire MCP" />} />
     </Route>
     <Route path="*" element={<Navigate to="/dashboard" replace />} />
