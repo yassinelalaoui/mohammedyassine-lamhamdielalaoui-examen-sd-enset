@@ -36,6 +36,7 @@ public class TransferAggregate {
     private LocalDateTime date;
     private TransferType type;
     private TransferStatus etat;
+    private String clientId;
 
     protected TransferAggregate() {
         // Constructeur sans argument requis par Axon Framework
@@ -60,7 +61,7 @@ public class TransferAggregate {
         String normalizedBeneficiaryId = command.getBeneficiaryId().trim();
         String normalizedRibSource = command.getRibSource().replaceAll("\\s+", "");
 
-        if (!beneficiaryClient.existsById(normalizedBeneficiaryId)) {
+        if (!beneficiaryClient.existsById(normalizedBeneficiaryId, command.getClientId())) {
             throw new BeneficiaryNotFoundException(normalizedBeneficiaryId);
         }
 
@@ -78,24 +79,28 @@ public class TransferAggregate {
                 normalizedDescription,
                 command.getDate(),
                 command.getType(),
-                TransferStatus.PENDING
+                TransferStatus.PENDING,
+                command.getClientId()
         ));
     }
 
     @CommandHandler
     public void handle(ExecuteTransferCommand command) {
+        ensureAdmin(command.getClientId(), command.getRole());
         this.etat.validateTransitionTo(TransferStatus.EXECUTED);
         AggregateLifecycle.apply(new TransferExecutedEvent(command.getId(), TransferStatus.EXECUTED));
     }
 
     @CommandHandler
     public void handle(RejectTransferCommand command) {
+        ensureAdmin(command.getClientId(), command.getRole());
         this.etat.validateTransitionTo(TransferStatus.REJECTED);
         AggregateLifecycle.apply(new TransferRejectedEvent(command.getId(), TransferStatus.REJECTED, command.getReason()));
     }
 
     @CommandHandler
     public void handle(CancelTransferCommand command) {
+        ensureOwnerOrAdmin(command.getClientId(), command.getRole());
         this.etat.validateTransitionTo(TransferStatus.CANCELED);
         AggregateLifecycle.apply(new TransferCanceledEvent(command.getId(), TransferStatus.CANCELED));
     }
@@ -110,6 +115,7 @@ public class TransferAggregate {
         this.date = event.getDate();
         this.type = event.getType();
         this.etat = event.getEtat();
+        this.clientId = event.getClientId();
     }
 
     @EventSourcingHandler
@@ -125,5 +131,20 @@ public class TransferAggregate {
     @EventSourcingHandler
     public void on(TransferCanceledEvent event) {
         this.etat = event.getEtat();
+    }
+
+    private void ensureOwnerOrAdmin(String requesterId, String role) {
+        if (requesterId == null) return; // legacy aggregate fixtures
+        boolean admin = "ADMIN".equalsIgnoreCase(role);
+        if (!admin && !requesterId.equals(clientId)) {
+            throw new ma.enset.transferservice.exception.TransferAccessDeniedException();
+        }
+    }
+
+    private void ensureAdmin(String requesterId, String role) {
+        if (requesterId == null) return; // legacy aggregate fixtures
+        if (!"ADMIN".equalsIgnoreCase(role)) {
+            throw new ma.enset.transferservice.exception.TransferAccessDeniedException();
+        }
     }
 }

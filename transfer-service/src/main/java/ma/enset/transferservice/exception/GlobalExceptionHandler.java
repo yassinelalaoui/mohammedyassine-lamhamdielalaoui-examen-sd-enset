@@ -22,6 +22,11 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    @ExceptionHandler(TransferAccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(TransferAccessDeniedException ex) {
+        return buildError(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
     @ExceptionHandler({BeneficiaryNotFoundException.class, TransferNotFoundException.class, AggregateNotFoundException.class})
     public ResponseEntity<Map<String, Object>> handleNotFound(RuntimeException ex) {
         return buildError(HttpStatus.NOT_FOUND, ex.getMessage());

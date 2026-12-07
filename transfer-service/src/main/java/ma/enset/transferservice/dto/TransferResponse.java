@@ -21,4 +21,10 @@ public class TransferResponse {
     private LocalDateTime date;
     private TransferType type;
     private TransferStatus etat;
+    private String clientId;
+
+    public TransferResponse(String id, String beneficiaryId, String ribSource, BigDecimal montant,
+                            String description, LocalDateTime date, TransferType type, TransferStatus etat) {
+        this(id, beneficiaryId, ribSource, montant, description, date, type, etat, null);
+    }
 }

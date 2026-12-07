@@ -33,7 +33,8 @@ public class TransferProjection {
                 event.getDescription(),
                 event.getDate(),
                 event.getType(),
-                event.getEtat()
+                event.getEtat(),
+                event.getClientId()
         );
         repository.save(entity);
     }
@@ -64,28 +65,29 @@ public class TransferProjection {
 
     @QueryHandler
     public TransferResponse handle(FindTransferQuery query) {
-        TransferEntity entity = repository.findById(query.getId())
-                .orElseThrow(() -> new TransferNotFoundException(query.getId()));
+        TransferEntity entity = isAdmin(query.getRole()) || query.getClientId() == null
+                ? repository.findById(query.getId()).orElseThrow(() -> new TransferNotFoundException(query.getId()))
+                : repository.findByIdAndClientId(query.getId(), query.getClientId()).orElseThrow(() -> new TransferNotFoundException(query.getId()));
         return toResponse(entity);
     }
 
     @QueryHandler
     public List<TransferResponse> handle(FindAllTransfersQuery query) {
-        return repository.findAll().stream()
+        return ((isAdmin(query.getRole()) || query.getClientId() == null) ? repository.findAll() : repository.findByClientId(query.getClientId())).stream()
                 .map(TransferProjection::toResponse)
                 .toList();
     }
 
     @QueryHandler
     public List<TransferResponse> handle(FindTransfersByStatusQuery query) {
-        return repository.findByEtat(query.getStatus()).stream()
+        return ((isAdmin(query.getRole()) || query.getClientId() == null) ? repository.findByEtat(query.getStatus()) : repository.findByEtatAndClientId(query.getStatus(), query.getClientId())).stream()
                 .map(TransferProjection::toResponse)
                 .toList();
     }
 
     @QueryHandler
     public List<TransferResponse> handle(FindTransfersByBeneficiaryQuery query) {
-        return repository.findByBeneficiaryId(query.getBeneficiaryId()).stream()
+        return ((isAdmin(query.getRole()) || query.getClientId() == null) ? repository.findByBeneficiaryId(query.getBeneficiaryId()) : repository.findByBeneficiaryIdAndClientId(query.getBeneficiaryId(), query.getClientId())).stream()
                 .map(TransferProjection::toResponse)
                 .toList();
     }
@@ -99,7 +101,10 @@ public class TransferProjection {
                 entity.getDescription(),
                 entity.getDate(),
                 entity.getType(),
-                entity.getEtat()
+                entity.getEtat(),
+                entity.getClientId()
         );
     }
+
+    private static boolean isAdmin(String role) { return "ADMIN".equalsIgnoreCase(role); }
 }

@@ -22,4 +22,10 @@ public class TransferCreatedEvent {
     private final LocalDateTime date;
     private final TransferType type;
     private final TransferStatus etat;
+    private final String clientId;
+
+    public TransferCreatedEvent(String id, String beneficiaryId, String ribSource, BigDecimal montant,
+                                String description, LocalDateTime date, TransferType type, TransferStatus etat) {
+        this(id, beneficiaryId, ribSource, montant, description, date, type, etat, null);
+    }
 }

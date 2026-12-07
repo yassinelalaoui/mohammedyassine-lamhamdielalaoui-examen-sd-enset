@@ -5,6 +5,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Service
 public class RestBeneficiaryClient implements BeneficiaryClient {
@@ -19,10 +21,20 @@ public class RestBeneficiaryClient implements BeneficiaryClient {
 
     @Override
     public boolean existsById(String beneficiaryId) {
+        return existsById(beneficiaryId, null);
+    }
+
+    @Override
+    public boolean existsById(String beneficiaryId, String clientId) {
         try {
-            restClient.get()
+            var request = restClient.get()
                     .uri("/api/beneficiaries/{id}", beneficiaryId)
-                    .retrieve()
+                    ;
+            if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+                String authorization = attrs.getRequest().getHeader("Authorization");
+                if (authorization != null) request.header("Authorization", authorization);
+            }
+            request.retrieve()
                     .toBodilessEntity();
             return true;
         } catch (HttpClientErrorException ex) {

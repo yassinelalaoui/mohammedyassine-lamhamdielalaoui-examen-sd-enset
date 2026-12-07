@@ -24,6 +24,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class TransferEntity {
 
+    public TransferEntity(String id, String beneficiaryId, String ribSource, BigDecimal montant,
+                          String description, LocalDateTime date, TransferType type, TransferStatus etat) {
+        this(id, beneficiaryId, ribSource, montant, description, date, type, etat, null);
+    }
+
     @Id
     private String id;
 
@@ -48,4 +53,7 @@ public class TransferEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TransferStatus etat;
+
+    @Column
+    private String clientId;
 }

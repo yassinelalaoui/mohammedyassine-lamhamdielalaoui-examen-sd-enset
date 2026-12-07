@@ -14,6 +14,8 @@ import ma.enset.transferservice.query.FindAllTransfersQuery;
 import ma.enset.transferservice.query.FindTransferQuery;
 import ma.enset.transferservice.query.FindTransfersByBeneficiaryQuery;
 import ma.enset.transferservice.query.FindTransfersByStatusQuery;
+import ma.enset.transferservice.security.ClientIdentity;
+import jakarta.servlet.http.HttpServletRequest;
 import org.axonframework.commandhandling.gateway.CommandGateway;
 import org.axonframework.messaging.responsetypes.ResponseTypes;
 import org.axonframework.queryhandling.QueryGateway;
@@ -41,7 +43,9 @@ public class TransferController {
     private final QueryGateway queryGateway;
 
     @PostMapping
-    public ResponseEntity<TransferResponse> createTransfer(@Valid @RequestBody CreateTransferRequest request) {
+    public ResponseEntity<TransferResponse> createTransfer(@Valid @RequestBody CreateTransferRequest request, HttpServletRequest servletRequest) {
+        String clientId = ClientIdentity.id(servletRequest);
+        String role = ClientIdentity.role(servletRequest);
         String id = UUID.randomUUID().toString();
         LocalDateTime now = LocalDateTime.now();
         String normalizedRibSource = request.getRibSource().replaceAll("\\s+", "");
@@ -54,7 +58,8 @@ public class TransferController {
                 request.getMontant(),
                 normalizedDescription,
                 now,
-                request.getType()
+                request.getType(),
+                clientId
         );
 
         String createdId = commandGateway.sendAndWait(command);
@@ -67,66 +72,68 @@ public class TransferController {
                 command.getDescription(),
                 command.getDate(),
                 command.getType(),
-                TransferStatus.PENDING
+                TransferStatus.PENDING,
+                clientId
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
-    public ResponseEntity<List<TransferResponse>> getAllTransfers() {
+    public ResponseEntity<List<TransferResponse>> getAllTransfers(HttpServletRequest servletRequest) {
         List<TransferResponse> transfers = queryGateway.query(
-                new FindAllTransfersQuery(),
+                new FindAllTransfersQuery(ClientIdentity.id(servletRequest), ClientIdentity.role(servletRequest)),
                 ResponseTypes.multipleInstancesOf(TransferResponse.class)
         ).join();
         return ResponseEntity.ok(transfers);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TransferResponse> getTransferById(@PathVariable String id) {
+    public ResponseEntity<TransferResponse> getTransferById(@PathVariable String id, HttpServletRequest servletRequest) {
         TransferResponse transfer = queryGateway.query(
-                new FindTransferQuery(id),
+                new FindTransferQuery(id, ClientIdentity.id(servletRequest), ClientIdentity.role(servletRequest)),
                 ResponseTypes.instanceOf(TransferResponse.class)
         ).join();
         return ResponseEntity.ok(transfer);
     }
 
     @GetMapping("/status/{status}")
-    public ResponseEntity<List<TransferResponse>> getTransfersByStatus(@PathVariable TransferStatus status) {
+    public ResponseEntity<List<TransferResponse>> getTransfersByStatus(@PathVariable TransferStatus status, HttpServletRequest servletRequest) {
         List<TransferResponse> transfers = queryGateway.query(
-                new FindTransfersByStatusQuery(status),
+                new FindTransfersByStatusQuery(status, ClientIdentity.id(servletRequest), ClientIdentity.role(servletRequest)),
                 ResponseTypes.multipleInstancesOf(TransferResponse.class)
         ).join();
         return ResponseEntity.ok(transfers);
     }
 
     @GetMapping("/beneficiary/{beneficiaryId}")
-    public ResponseEntity<List<TransferResponse>> getTransfersByBeneficiary(@PathVariable String beneficiaryId) {
+    public ResponseEntity<List<TransferResponse>> getTransfersByBeneficiary(@PathVariable String beneficiaryId, HttpServletRequest servletRequest) {
         List<TransferResponse> transfers = queryGateway.query(
-                new FindTransfersByBeneficiaryQuery(beneficiaryId),
+                new FindTransfersByBeneficiaryQuery(beneficiaryId, ClientIdentity.id(servletRequest), ClientIdentity.role(servletRequest)),
                 ResponseTypes.multipleInstancesOf(TransferResponse.class)
         ).join();
         return ResponseEntity.ok(transfers);
     }
 
     @PatchMapping("/{id}/execute")
-    public ResponseEntity<Map<String, String>> executeTransfer(@PathVariable String id) {
-        commandGateway.sendAndWait(new ExecuteTransferCommand(id));
+    public ResponseEntity<Map<String, String>> executeTransfer(@PathVariable String id, HttpServletRequest servletRequest) {
+        commandGateway.sendAndWait(new ExecuteTransferCommand(id, ClientIdentity.id(servletRequest), ClientIdentity.role(servletRequest)));
         return ResponseEntity.ok(Map.of("id", id, "etat", TransferStatus.EXECUTED.name()));
     }
 
     @PatchMapping("/{id}/reject")
     public ResponseEntity<Map<String, String>> rejectTransfer(
             @PathVariable String id,
-            @RequestBody(required = false) RejectTransferRequest request
+            @RequestBody(required = false) RejectTransferRequest request,
+            HttpServletRequest servletRequest
     ) {
         String reason = request != null && request.getReason() != null ? request.getReason() : "";
-        commandGateway.sendAndWait(new RejectTransferCommand(id, reason));
+        commandGateway.sendAndWait(new RejectTransferCommand(id, reason, ClientIdentity.id(servletRequest), ClientIdentity.role(servletRequest)));
         return ResponseEntity.ok(Map.of("id", id, "etat", TransferStatus.REJECTED.name()));
     }
 
     @PatchMapping("/{id}/cancel")
-    public ResponseEntity<Map<String, String>> cancelTransfer(@PathVariable String id) {
-        commandGateway.sendAndWait(new CancelTransferCommand(id));
+    public ResponseEntity<Map<String, String>> cancelTransfer(@PathVariable String id, HttpServletRequest servletRequest) {
+        commandGateway.sendAndWait(new CancelTransferCommand(id, ClientIdentity.id(servletRequest), ClientIdentity.role(servletRequest)));
         return ResponseEntity.ok(Map.of("id", id, "etat", TransferStatus.CANCELED.name()));
     }
 }

@@ -7,4 +7,8 @@ package ma.enset.transferservice.infrastructure;
 public interface BeneficiaryClient {
 
     boolean existsById(String beneficiaryId);
+
+    default boolean existsById(String beneficiaryId, String clientId) {
+        return existsById(beneficiaryId);
+    }
 }
