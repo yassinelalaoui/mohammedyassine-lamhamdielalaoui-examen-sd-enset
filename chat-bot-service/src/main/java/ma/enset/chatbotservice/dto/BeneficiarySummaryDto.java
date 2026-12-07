@@ -13,4 +13,9 @@ public class BeneficiarySummaryDto {
     private String prenom;
     private String rib;
     private String typePersonne;
+    private String clientId;
+
+    public BeneficiarySummaryDto(String id, String nom, String prenom, String rib, String typePersonne) {
+        this(id, nom, prenom, rib, typePersonne, null);
+    }
 }

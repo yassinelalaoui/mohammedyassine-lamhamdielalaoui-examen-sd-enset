@@ -12,4 +12,5 @@ transfer:
 ai:
   provider: ${AI_PROVIDER:openai}
   model: ${AI_MODEL:gpt-4o-mini}
+  base-url: ${AI_BASE_URL:https://api.openai.com/v1}
   api-key: ${AI_API_KEY:}
