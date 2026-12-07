@@ -1,0 +1,36 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: chat-bot-service
+  ai:
+    mcp:
+      server:
+        name: banking-mcp-server
+        version: 1.0.0
+        type: SYNC
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+beneficiary:
+  service:
+    url: ${BENEFICIARY_SERVICE_URL:http://localhost:8081}
+
+transfer:
+  service:
+    url: ${TRANSFER_SERVICE_URL:http://localhost:8082}
+
+ai:
+  provider: ${AI_PROVIDER:openai}
+  model: ${AI_MODEL:gpt-4o-mini}
+  api-key: ${AI_API_KEY:}

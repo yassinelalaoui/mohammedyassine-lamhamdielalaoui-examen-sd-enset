@@ -25,6 +25,7 @@
         <module>transfer-service</module>
         <module>gateway-service</module>
         <module>config-service</module>
+        <module>chat-bot-service</module>
     </modules>
 
     <properties>
