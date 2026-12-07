@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:beneficiary_test_db;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+axon:
+  axonserver:
+    enabled: false
+
+eureka:
+  client:
+    enabled: false
