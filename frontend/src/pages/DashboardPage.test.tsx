@@ -31,7 +31,7 @@ describe('DashboardPage', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('1500.00 DH')).toBeInTheDocument();
+      expect(screen.getAllByText('1500.00 DH')).toHaveLength(2);
     });
     expect(screen.getByText('Loyer')).toBeInTheDocument();
     expect(screen.getByText('EXECUTED')).toBeInTheDocument();
